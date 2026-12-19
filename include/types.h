@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// Поточна фаза комутації вхідного SPDT-комутатора (HMC849)
+// Поточна фаза комутації вхідного SPDT-комутатора (HMC349)
 enum class RFSource : uint8_t {
     Antenna   = 0,  // Канал RF1 -> RFC (контактна патч-антена)
     Reference = 1   // Канал RF2 -> RFC (еталонне навантаження 50 Ом)

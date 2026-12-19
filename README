@@ -1,7 +1,7 @@
 # RTM STM32 firmware
 
 This project implements the acquisition and processing firmware for an STM32
-radiometer using the Nucleo-F303RE board, HMC849 RF switch, ADL5902 detector,
+radiometer using the Nucleo-F303RE board, HMC349 RF switch, ADL5902 detector,
 and SHT3x reference-temperature sensor.
 
 ## Main firmware modules
@@ -10,7 +10,7 @@ and SHT3x reference-temperature sensor.
   Allan-tracker parameters, detector linearization, UART, and sensor settings.
 - `types.h` defines RF sources, operating modes, decimated samples, and the
   telemetry frame exchanged with the host.
-- `rf_hal.h/.cpp` controls the HMC849 switch, TIM2 switching, TIM6 sampling,
+- `rf_hal.h/.cpp` controls the HMC349 switch, TIM2 switching, TIM6 sampling,
   ADC1/DMA1 acquisition, and SHT3x I2C temperature polling.
 - `dsp_pipeline.h/.cpp` provides trimmed-mean filtering, detector
   linearization, decimation, asymmetry compensation, calibration interpolation,
@@ -21,7 +21,7 @@ and SHT3x reference-temperature sensor.
 
 ## Hardware acquisition
 
-- HMC849 antenna and reference switch control:
+- HMC349 antenna and reference switch control:
   - `D8` selects antenna or 50-ohm reference.
   - `D9` enables the switch. The switch is enabled with a low level.
 - ADC input: `A0` / `PA0` / ADC1 channel 1.

@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h>
 
-// --- Піни керування НВЧ-комутатором HMC849 ---
+// --- Піни керування НВЧ-комутатором HMC349 ---
 constexpr uint8_t PIN_SW_V1       = D8;  // Керування станом SPDT (Антена / Еталон)
 constexpr uint8_t PIN_SW_EN       = D9;  // Enable комутатора (LOW = активний для HMC349ALP4CE)
 constexpr uint8_t PIN_ADC_DET     = A0;  // Вхід АЦП від детектора (PA0 / ADC1_IN1)
