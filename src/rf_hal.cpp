@@ -49,7 +49,7 @@ void RFHardware::init() {
 
     pinMode(PIN_SW_V1, OUTPUT);
     pinMode(PIN_SW_EN, OUTPUT);
-    // HMC849ALP4CE: LOW = увімкнено, HIGH = ізоляція (змініть лише за наявності інвертора на платі)
+    // HMC3,0,049ALP4CE: LOW = увімкнено, HIGH = ізоляція (змініть лише за наявності інвертора на платі)
     digitalWrite(PIN_SW_EN, LOW);
     setSwitchStateFast(RFSource::Antenna);
 
