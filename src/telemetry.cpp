@@ -102,11 +102,18 @@ void TelemetryManager::processIncomingCommands(SystemMode& mode, DSPPipeline& ds
 void TelemetryManager::handleCommandLine(const char* cmd, SystemMode& mode, DSPPipeline& dsp, AllanTracker& allan) {
     if (std::strcmp(cmd, "CMD:START") == 0) {
         mode = SystemMode::Measuring;
+        Serial.println("OK:START");
     } else if (std::strcmp(cmd, "CMD:STOP") == 0) {
         mode = SystemMode::Idle;
+        Serial.println("OK:STOP");
+    } else if (std::strcmp(cmd, "CMD:RESET") == 0) {
+        dsp.resetStudyBuffers();
+        allan.reset();
+        Serial.println("OK:RESET");
     } else if (std::strcmp(cmd, "CMD:CAL_ASYM") == 0) {
         dsp.beginAsymmetryCalibration();
         mode = SystemMode::CalibratingAsym;
+        Serial.println("OK:CAL_ASYM");
     } else if (std::strncmp(cmd, "CMD:KCAL=", 9) == 0) {
         char* endptr = nullptr;
         float val    = strtof(cmd + 9, &endptr);

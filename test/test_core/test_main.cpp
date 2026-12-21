@@ -108,6 +108,30 @@ static void test_serial_commands() {
                       static_cast<uint8_t>(mode));
 }
 
+static void test_serial_reset_command() {
+    DSPPipeline dsp;
+    AllanTracker allan;
+    SystemMode mode = SystemMode::Measuring;
+
+    DecimatedSample sample{};
+    for (uint16_t i = 0; i < DECIMATION_FACTOR; ++i) {
+        dsp.pushCycleAndDecimate(1500.0f, 1500.0f, 100U, true, sample);
+    }
+
+    for (size_t i = 0; i < 64; ++i) {
+        allan.pushSample(100.0f, 2.33f);
+    }
+
+    Serial.setInput("CMD:RESET\n");
+    TelemetryManager::processIncomingCommands(mode, dsp, allan);
+
+    TEST_ASSERT_EQUAL(static_cast<uint8_t>(SystemMode::Measuring),
+                      static_cast<uint8_t>(mode));
+    TEST_ASSERT_EQUAL(0U, dsp.flushInterpolatedHistory(25.0f,
+                                                       [](uint32_t, float, float, float) {}));
+    TEST_ASSERT_FALSE(allan.isSystemReady());
+}
+
 static void test_invalid_numeric_commands_are_rejected() {
     DSPPipeline dsp;
     AllanTracker allan;
@@ -142,6 +166,7 @@ void setup() {
     RUN_TEST(test_decimation_and_history_wrap);
     RUN_TEST(test_crc16_known_vector);
     RUN_TEST(test_serial_commands);
+    RUN_TEST(test_serial_reset_command);
     RUN_TEST(test_invalid_numeric_commands_are_rejected);
     RUN_TEST(test_allan_constant_data_is_ready_and_finite);
     UNITY_END();

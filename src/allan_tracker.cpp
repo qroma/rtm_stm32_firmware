@@ -102,3 +102,24 @@ float AllanTracker::getAdaptivelyFilteredValue() const {
     }
     return static_cast<float>(sum_scaled) / (static_cast<float>(window_len) * 1000.0f);
 }
+
+void AllanTracker::reset() {
+    for (size_t i = 0; i < ALLAN_WINDOW_SIZE; ++i) {
+        ring_samples_scaled_[i] = 0;
+    }
+    for (size_t i = 0; i <= ALLAN_WINDOW_SIZE; ++i) {
+        cum_sum_scaled_[i] = 0;
+    }
+    sample_count_ = 0;
+    head_         = 0;
+
+    for (size_t i = 0; i < ALLAN_MEDIAN_LEN; ++i) {
+        m_history_[i] = 8;
+    }
+    m_hist_head_  = 0;
+    m_hist_count_ = 0;
+
+    tau_opt_sec_ = 0.8f;
+    sigma_t_opt_ = 0.50f;
+    is_ready_    = false;
+}

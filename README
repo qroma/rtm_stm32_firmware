@@ -26,19 +26,24 @@ and SHT3x reference-temperature sensor.
   - `D9` enables the switch. The switch is enabled with a low level.
 - ADC input: `A0` / `PA0` / ADC1 channel 1.
 - SHT3x reference-temperature sensor: I2C address `0x44`.
-- RF switching frequency: 200 Hz, consisting of two 2500-us half periods.
-- DMA acquisition starts 150 us after each switch transition.
+- Default firmware configuration uses a test Dicke frequency of 10 Hz, with
+  50-ms half periods and a 40-ms blanking interval.
+- The previous 200-Hz operating settings remain documented in `config.h` and
+  can be restored for hardware operation.
+- DMA acquisition starts after the configured blanking interval.
 - TIM6 triggers ADC1 at 125 kHz.
 - ADC1 collects 256 samples for each phase.
 - The two antenna/reference banks use ping-pong DMA storage.
 
 ## Measurement flow
 
-1. TIM2 switches between the antenna and 50-ohm reference every 2500 us.
-2. TIM6 starts ADC1/DMA1 acquisition after each 150-us blanking interval.
+1. TIM2 switches between the antenna and 50-ohm reference at the configured
+   Dicke frequency.
+2. TIM6 starts ADC1/DMA1 acquisition after the configured blanking interval.
 3. Each 256-sample half-phase buffer is sorted and filtered with a 12.5%
    symmetric trimmed mean.
-4. Twenty Dicke cycles are averaged into a decimated sample every 100 ms.
+4. Dicke cycles are decimated to the 10-Hz target telemetry rate. At 200 Hz,
+   this averages 20 cycles; at 10 Hz, each completed cycle produces a sample.
 5. The ADL5902 voltage is linearized into the detector power scale.
 6. Asymmetry compensation and Allan-deviation/adaptive filtering are applied.
 7. The antenna-temperature estimate is calculated using the SHT3x reference
@@ -94,12 +99,15 @@ Send commands as newline-terminated ASCII text:
 
 - `CMD:START` - switch to measuring mode.
 - `CMD:STOP` - stop acquisition and wait in idle mode.
+- `CMD:RESET` - reset DSP history, decimation accumulators, and Allan buffers
+  without changing the selected calibration or discarding transport settings.
 - `CMD:CAL_ASYM` - calibrate asymmetry coefficient `k`.
 - `CMD:KCAL=<value>` - set the detector scale in linearized units per degree C.
 - `CMD:DTDOP=<value>` - set the allowed temperature-ready error in degrees C.
 
 Numeric command values must be finite and within the firmware validation
-ranges.
+ranges. `START`, `STOP`, `RESET`, and `CAL_ASYM` produce `OK:<command>` status
+acknowledgements.
 
 ## Configuration
 
@@ -123,7 +131,7 @@ platformio device monitor --baud 460800
 The native test environment covers trimmed mean filtering, ADL5902
 linearization, asymmetry calibration/interpolation, 30-second history
 wraparound, Allan-deviation edge behavior, CRC-16-CCITT, and serial command
-validation.
+validation, including `CMD:RESET`.
 
 Run the native unit tests:
 

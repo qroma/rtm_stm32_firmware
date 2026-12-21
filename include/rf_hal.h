@@ -60,4 +60,7 @@ private:
     bool     i2c_conversion_requested_ = false;
     uint32_t last_i2c_millis_          = 0;
     float    current_t_et_celsius_     = 25.0f;
+
+    bool     adc_dma_armed_  = false;
+
 };

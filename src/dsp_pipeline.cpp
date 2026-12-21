@@ -182,3 +182,11 @@ float DSPPipeline::getPrimaryAntennaTemp(float dv_cor_lin, float t_et_celsius) c
     }
     return t_et_celsius + (dv_cor_lin / k_cal_);
 }
+
+void DSPPipeline::resetStudyBuffers() {
+    accum_ant_mv_ = 0.0f;
+    accum_et_mv_  = 0.0f;
+    decim_count_  = 0;
+    buf_head_     = 0;
+    buf_count_    = 0;
+}

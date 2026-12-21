@@ -13,6 +13,8 @@ public:
 
     // Повертає адаптивно усереднене значення сигналу у вікні шириною tau_opt
     float getAdaptivelyFilteredValue() const;
+    void reset();
+
 
 private:
     void   evaluateAllanDeviation(float k_cal);

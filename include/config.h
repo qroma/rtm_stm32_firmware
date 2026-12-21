@@ -7,12 +7,12 @@ constexpr uint8_t PIN_SW_EN       = D9;  // Enable комутатора (LOW = �
 constexpr uint8_t PIN_ADC_DET     = A0;  // Вхід АЦП від детектора (PA0 / ADC1_IN1)
 
 // --- Часові параметри модуляції (Схема Дікке) ---
-constexpr uint32_t DICKE_FREQ_HZ        = 200;     // Частота комутації f_sw = 200 Гц (період 5 мс)
-constexpr uint32_t HALF_PERIOD_US       = 2500;    // Напівперіод = 2.5 мс (2500 мкс)
-constexpr uint32_t BLANKING_TIME_US     = 150;     // Захисна пауза після перемикання (150 мкс)
+constexpr uint32_t DICKE_FREQ_HZ        = 10;                       // Тестова частота 10 Гц (штатна: 200 Гц)
+constexpr uint32_t HALF_PERIOD_US       = 500000UL / DICKE_FREQ_HZ; // Напівперіод: 50000 мкс при 10 Гц (2500 мкс при 200 Гц)
+constexpr uint32_t BLANKING_TIME_US     = 40000;                    // 40 мс паузи для тесту (штатна: 150 мкс)
 
 // --- Параметри апаратного оцифрування (TIM6 -> ADC1 -> DMA1_Channel1) ---
-// 256 вибірок на 125 кГц тривають 2048 мкс; 150 + 2048 = 2198 мкс < 2500 мкс (запас 302 мкс)
+// 256 вибірок на 125 кГц тривають 2048 мкс
 constexpr uint32_t ADC_SAMPLE_RATE_HZ   = 125000;  // Точний дільник 72 МГц (72 000 000 / 125 000 = 576)
 constexpr size_t   ADC_SAMPLES_PER_HALF = 256;     // Кількість вибірок DMA за одну напівфазу
 constexpr float    TRIM_PERCENTAGE      = 0.125f;  // Відсікання 12.5% знизу і зверху (по 32 із 256 -> 192 валідні)
@@ -20,7 +20,10 @@ constexpr float    ADC_VREF_MV          = 3300.0f; // Опорна напруг�
 constexpr float    ADC_MAX_COUNTS       = 4095.0f; // 12-бітний АЦП
 
 // --- Децимація та компенсація асиметрії k(t) ---
-constexpr uint16_t DECIMATION_FACTOR    = 20;      // Усереднення пачками по 20 циклів (20 * 5 мс = 100 мс)
+constexpr uint32_t TARGET_TELEMETRY_HZ  = 10;      // Цільова частота кадрів на ПК (10 Гц -> tau_0 = 0.1 с)
+constexpr uint16_t DECIMATION_FACTOR    = (DICKE_FREQ_HZ >= TARGET_TELEMETRY_HZ)
+                                              ? static_cast<uint16_t>(DICKE_FREQ_HZ / TARGET_TELEMETRY_HZ)
+                                              : 1U; // 1 при 10 Гц, 20 при 200 Гц
 constexpr size_t   INTERP_BUFFER_SIZE   = 300;     // Буфер на T_cal = 30 с при кроці 100 мс (300 елементів)
 constexpr uint32_t I2C_POLL_INTERVAL_MS = 1000;    // Період опитування термодатчика еталона (1 с)
 

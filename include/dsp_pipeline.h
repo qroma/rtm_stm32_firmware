@@ -59,6 +59,9 @@ public:
         }
     }
 
+    void resetStudyBuffers();
+
+
 private:
     // Акумулятори децимації
     float    accum_ant_mv_ = 0.0f;

@@ -164,14 +164,17 @@ void RFHardware::setSwitchStateFast(RFSource source) {
 void RFHardware::startAcquisition() {
     if (running_ || dicke_timer_ == nullptr) return;
 
+    TIM2->CR1 &= ~TIM_CR1_CEN;
     TIM6->CR1 &= ~TIM_CR1_CEN;
-    HAL_ADC_Stop_DMA(&hadc1_); // Безпечно: викликається з контексту loop(), не з ISR
+    DMA1_Channel1->CCR &= ~DMA_CCR_EN;
 
-    // Одноразово вмикаємо ADC1 + DMA1_Channel1 (TIM6 зупинено, тож перетворення ще не йдуть)
-    HAL_ADC_Start_DMA(&hadc1_, reinterpret_cast<uint32_t*>(ant_banks_[0]), ADC_SAMPLES_PER_HALF);
-    // Вимикаємо HTIE та тимчасово деактивуємо канал до завершення першої захисної паузи
-    DMA1_Channel1->CCR &= ~(DMA_CCR_EN | DMA_CCR_HTIE);
-    DMA1->IFCR = DMA_IFCR_CGIF1;
+    // Одноразова апаратна ініціалізація ADC1 + DMA1_Channel1
+    if (!adc_dma_armed_) {
+        HAL_ADC_Start_DMA(&hadc1_, reinterpret_cast<uint32_t*>(ant_banks_[0]), ADC_SAMPLES_PER_HALF);
+        DMA1_Channel1->CCR &= ~(DMA_CCR_EN | DMA_CCR_HTIE);
+        DMA1->IFCR = DMA_IFCR_CGIF1;
+        adc_dma_armed_ = true;
+    }
 
     noInterrupts();
     current_phase_ = RFSource::Antenna;
@@ -182,19 +185,21 @@ void RFHardware::startAcquisition() {
     interrupts();
 
     setSwitchStateFast(RFSource::Antenna);
-    dicke_timer_->setCount(0);
-    __HAL_TIM_CLEAR_FLAG(dicke_timer_->getHandle(), TIM_FLAG_UPDATE | TIM_FLAG_CC1);
-    dicke_timer_->resume();
+    TIM2->CNT = 0;
+    TIM2->SR  = 0;
+    TIM2->DIER |= (TIM_DIER_UIE | TIM_DIER_CC1IE);
+    TIM2->CR1  |= TIM_CR1_CEN;
 }
 
 void RFHardware::stopAcquisition() {
     if (!running_ || dicke_timer_ == nullptr) return;
 
     running_ = false;
-    dicke_timer_->pause();
+    TIM2->CR1 &= ~TIM_CR1_CEN;
     TIM6->CR1 &= ~TIM_CR1_CEN;
     DMA1_Channel1->CCR &= ~DMA_CCR_EN;
-    HAL_ADC_Stop_DMA(&hadc1_); // Безпечно: викликається з контексту loop()
+    DMA1->IFCR = DMA_IFCR_CGIF1;
+    TIM2->SR   = 0;
 }
 
 void RFHardware::rearmDmaTransferISR(uint16_t* target_buf) {
