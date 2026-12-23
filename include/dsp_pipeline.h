@@ -42,6 +42,9 @@ public:
     // 8. Оперативна компенсація асиметрії за поточним k_m для миттєвої індикації (формула 2.24)
     float getCompensatedDiff(float v_ant_mv, float v_et_mv) const;
 
+    // 8а. Медіанний фільтр по кадрах (3 відліки) для придушення одиночних ефірних сплесків
+    float pushAndFilterDvMedian(float dv_raw);
+
     // 9. Ретроспективна компенсація відліку за інтерпольованим k_interp(t) (формула 2.26)
     float getCompensatedDiffInterpolated(const DecimatedSample& sample) const;
 
@@ -88,4 +91,9 @@ private:
 
     // Крутизна двоточкового калібрування у лінеаризованій шкалі
     float    k_cal_ = DEFAULT_K_CAL;
+
+    // Кільцевий буфер медіанного фільтра різницевого сигналу
+    float  dv_med_buf_[DV_MEDIAN_WINDOW]{};
+    size_t dv_med_head_  = 0;
+    size_t dv_med_count_ = 0;
 };

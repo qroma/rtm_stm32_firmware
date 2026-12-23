@@ -158,6 +158,38 @@ static void test_allan_constant_data_is_ready_and_finite() {
     TEST_ASSERT_TRUE(allan.getTauOptSec() >= 0.1f);
 }
 
+static void test_allan_evaluation_starts_at_minimum_sample_count() {
+    AllanTracker allan;
+
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.0f, allan.getTauOptSec());
+    for (size_t i = 0; i < ALLAN_MIN_SAMPLES - 1; ++i) {
+        allan.pushSample(100.0f, 2.33f);
+    }
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.50f, allan.getSigmaTOpt());
+
+    allan.pushSample(100.0f, 2.33f);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.0f, allan.getSigmaTOpt());
+
+    allan.reset();
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.0f, allan.getTauOptSec());
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.50f, allan.getSigmaTOpt());
+}
+
+static void test_dv_median_rejects_spike_and_resets_after_calibration() {
+    DSPPipeline dsp;
+
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.0f, dsp.pushAndFilterDvMedian(1.0f));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.5f, dsp.pushAndFilterDvMedian(2.0f));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 2.0f, dsp.pushAndFilterDvMedian(100.0f));
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 3.0f, dsp.pushAndFilterDvMedian(3.0f));
+
+    dsp.updateCalibrationKappa(1.2f, 1000);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 100.0f, dsp.pushAndFilterDvMedian(100.0f));
+
+    dsp.resetStudyBuffers();
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, -5.0f, dsp.pushAndFilterDvMedian(-5.0f));
+}
+
 void setup() {
     UNITY_BEGIN();
     RUN_TEST(test_trimmed_mean_rejects_extremes);
@@ -169,6 +201,8 @@ void setup() {
     RUN_TEST(test_serial_reset_command);
     RUN_TEST(test_invalid_numeric_commands_are_rejected);
     RUN_TEST(test_allan_constant_data_is_ready_and_finite);
+    RUN_TEST(test_allan_evaluation_starts_at_minimum_sample_count);
+    RUN_TEST(test_dv_median_rejects_spike_and_resets_after_calibration);
     UNITY_END();
 }
 

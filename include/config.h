@@ -7,9 +7,11 @@ constexpr uint8_t PIN_SW_EN       = D9;  // Enable комутатора (LOW = �
 constexpr uint8_t PIN_ADC_DET     = A0;  // Вхід АЦП від детектора (PA0 / ADC1_IN1)
 
 // --- Часові параметри модуляції (Схема Дікке) ---
-constexpr uint32_t DICKE_FREQ_HZ        = 10;                       // Тестова частота 10 Гц (штатна: 200 Гц)
-constexpr uint32_t HALF_PERIOD_US       = 500000UL / DICKE_FREQ_HZ; // Напівперіод: 50000 мкс при 10 Гц (2500 мкс при 200 Гц)
-constexpr uint32_t BLANKING_TIME_US     = 40000;                    // 40 мс паузи для тесту (штатна: 150 мкс)
+//constexpr uint32_t DICKE_FREQ_HZ        = 20;                       // частота 20 Гц
+constexpr uint32_t DICKE_FREQ_HZ    = 2;
+constexpr uint32_t HALF_PERIOD_US       = 500000UL / DICKE_FREQ_HZ; // Напівперіод: 25000 мкс при 20 Гц
+constexpr uint32_t BLANKING_TIME_US = 200000; // 200 мс (залишається 50 мс під 2 мс АЦП)
+//constexpr uint32_t BLANKING_TIME_US     = 20000;                    // Пауза 20 мс (залишається 5000 мкс під 2048 мкс АЦП)
 
 // --- Параметри апаратного оцифрування (TIM6 -> ADC1 -> DMA1_Channel1) ---
 // 256 вибірок на 125 кГц тривають 2048 мкс
@@ -28,8 +30,11 @@ constexpr size_t   INTERP_BUFFER_SIZE   = 300;     // Буфер на T_cal = 30
 constexpr uint32_t I2C_POLL_INTERVAL_MS = 1000;    // Період опитування термодатчика еталона (1 с)
 
 // --- Параметри алгоритму девіації Аллана ---
-constexpr size_t   ALLAN_WINDOW_SIZE    = 256;     // Оперативне вікно відліків (25.6 с; m до 32 -> tau до 3.2 с)
+constexpr size_t   ALLAN_WINDOW_SIZE    = 128;     // Оперативне вікно відліків (64 с при 2 Гц; m до 32 -> tau до 16 с)
+constexpr size_t   ALLAN_MIN_SAMPLES    = 32;      // Мінімум відліків для старту оцінки (16 с при 2 Гц)
+constexpr size_t   ALLAN_EVAL_STEP      = 8;       // Перерахунок кожні 8 відліків (4 с при 2 Гц)
 constexpr size_t   ALLAN_MEDIAN_LEN     = 5;       // Довжина медіанного фільтра стабілізації tau_opt (2.3.5)
+constexpr size_t   DV_MEDIAN_WINDOW     = 3;       // Медіана по кадрах для зрізання одиночних ефірних сплесків
 constexpr float    DEFAULT_K_CAL        = 2.33f;   // Крутизна k_cal у лінеаризованих одиницях/К (при T_sys ≈ 430 К)
 constexpr float    DEFAULT_DT_DOP       = 0.20f;   // Допустима похибка готовності системи (0.2 °C)
 

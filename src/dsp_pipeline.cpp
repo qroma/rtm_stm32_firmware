@@ -119,6 +119,8 @@ void DSPPipeline::updateCalibrationKappa(float new_kappa, uint32_t cal_timestamp
     kappa_curr_   = new_kappa;
     t_cal_curr_   = cal_timestamp_ms;
     has_curr_cal_ = true;
+    dv_med_head_  = 0;
+    dv_med_count_ = 0;
 }
 
 float DSPPipeline::getInterpolatedKappa(uint32_t timestamp_ms) const {
@@ -143,6 +145,25 @@ float DSPPipeline::getCompensatedDiff(float v_ant_mv, float v_et_mv) const {
     float v_ant_lin = linearizeDetectorMv(v_ant_mv);
     float v_et_lin  = linearizeDetectorMv(v_et_mv);
     return (v_ant_lin / kappa_curr_) - v_et_lin;
+}
+
+float DSPPipeline::pushAndFilterDvMedian(float dv_raw) {
+    dv_med_buf_[dv_med_head_] = dv_raw;
+    dv_med_head_ = (dv_med_head_ + 1) % DV_MEDIAN_WINDOW;
+    if (dv_med_count_ < DV_MEDIAN_WINDOW) {
+        dv_med_count_++;
+    }
+
+    float sorted[DV_MEDIAN_WINDOW];
+    for (size_t i = 0; i < dv_med_count_; ++i) {
+        sorted[i] = dv_med_buf_[i];
+    }
+    std::sort(sorted, sorted + dv_med_count_);
+
+    if (dv_med_count_ == 2) {
+        return 0.5f * (sorted[0] + sorted[1]);
+    }
+    return sorted[dv_med_count_ / 2];
 }
 
 float DSPPipeline::getCompensatedDiffInterpolated(const DecimatedSample& sample) const {
@@ -189,4 +210,6 @@ void DSPPipeline::resetStudyBuffers() {
     decim_count_  = 0;
     buf_head_     = 0;
     buf_count_    = 0;
+    dv_med_head_  = 0;
+    dv_med_count_ = 0;
 }

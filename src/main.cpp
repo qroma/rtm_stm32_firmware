@@ -75,8 +75,11 @@ void loop() {
         // Оперативна компенсація асиметрії для миттєвої індикації (2.24)
         float dv_raw_cor = dsp.getCompensatedDiff(dec_sample.v_ant_mv, dec_sample.v_et_mv);
 
+        // Медіанний фільтр по кадрах (3 відліки) для зрізання одиночних ефірних сплесків
+        float dv_med = dsp.pushAndFilterDvMedian(dv_raw_cor);
+
         // Оновлення кумулятивних сум Аллана, пошук tau_opt та адаптивна фільтрація
-        allan.pushSample(dv_raw_cor, dsp.getKCal());
+        allan.pushSample(dv_med, dsp.getKCal());
         float dv_filtered = allan.getAdaptivelyFilteredValue();
         float t_a         = dsp.getPrimaryAntennaTemp(dv_filtered, t_et);
 

@@ -30,11 +30,11 @@ private:
     size_t  head_         = 0;
 
     // Буфер медіанної стабілізації tau_opt (крок 3 алгоритму в підрозділі 2.3.5)
-    size_t  m_history_[ALLAN_MEDIAN_LEN] = {8, 8, 8, 8, 8};
+    size_t  m_history_[ALLAN_MEDIAN_LEN] = {4, 4, 4, 4, 4};
     size_t  m_hist_head_                 = 0;
     size_t  m_hist_count_                = 0;
 
-    float   tau_opt_sec_ = 0.8f;
+    float   tau_opt_sec_ = 4.0f * BASE_TAU0_SEC;
     float   sigma_t_opt_ = 0.50f;
     float   dt_dop_      = DEFAULT_DT_DOP;
     bool    is_ready_    = false;

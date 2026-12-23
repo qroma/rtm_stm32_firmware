@@ -14,8 +14,8 @@ void AllanTracker::pushSample(float dv_cor_lin, float k_cal) {
         sample_count_++;
     }
 
-    // Перераховуємо девіацію Аллана кожні 16 нових відліків (1.6 с) після заповнення вікна
-    if (sample_count_ == ALLAN_WINDOW_SIZE && (head_ % 16 == 0)) {
+    // Перераховуємо девіацію Аллана вже з ALLAN_MIN_SAMPLES (16 с при 2 Гц), кожні 8 відліків
+    if (sample_count_ >= ALLAN_MIN_SAMPLES && (head_ % ALLAN_EVAL_STEP == 0)) {
         evaluateAllanDeviation(k_cal);
     }
 }
@@ -36,26 +36,28 @@ size_t AllanTracker::pushAndGetMedianM(size_t new_m) {
 }
 
 void AllanTracker::evaluateAllanDeviation(float k_cal) {
-    if (k_cal <= 1e-6f) {
+    const size_t n = sample_count_;
+    if (k_cal <= 1e-6f || n < ALLAN_MIN_SAMPLES) {
         is_ready_ = false;
         return;
     }
 
-    // 1. Масив кумулятивних сум C_j = sum(y_k) у 64-бітній цілочисельній арифметиці (2.3.5)
+    // 1. Масив кумулятивних сум C_j = sum(y_k) по фактичних n відліках
     cum_sum_scaled_[0] = 0;
-    for (size_t i = 0; i < ALLAN_WINDOW_SIZE; ++i) {
-        size_t idx = (head_ + i) % ALLAN_WINDOW_SIZE;
+    const size_t oldest_idx = (head_ + ALLAN_WINDOW_SIZE - n) % ALLAN_WINDOW_SIZE;
+    for (size_t i = 0; i < n; ++i) {
+        size_t idx = (oldest_idx + i) % ALLAN_WINDOW_SIZE;
         cum_sum_scaled_[i + 1] = cum_sum_scaled_[i] + ring_samples_scaled_[idx];
     }
 
-    // 2. Октавний набір m = 1, 2, 4, 8, 16, 32 (m_max = 32 = N/8 -> tau до 3.2 с)
+    // 2. Октавний набір m = 1, 2, 4, 8, 16, 32 із динамічною межею m <= n / 4
     static constexpr size_t m_values[] = {1, 2, 4, 8, 16, 32};
     float  min_sigma_t = 999.0f;
-    size_t best_m      = 8;
+    size_t best_m      = 4;
 
     for (size_t m : m_values) {
-        if (2 * m >= ALLAN_WINDOW_SIZE) break;
-        size_t num_terms   = ALLAN_WINDOW_SIZE - 2 * m + 1;
+        if (4 * m > n) break;
+        size_t num_terms   = n - 2 * m + 1;
         double sum_sq_diff = 0.0;
 
         for (size_t i = 0; i < num_terms; ++i) {
@@ -114,12 +116,12 @@ void AllanTracker::reset() {
     head_         = 0;
 
     for (size_t i = 0; i < ALLAN_MEDIAN_LEN; ++i) {
-        m_history_[i] = 8;
+        m_history_[i] = 4;
     }
     m_hist_head_  = 0;
     m_hist_count_ = 0;
 
-    tau_opt_sec_ = 0.8f;
+    tau_opt_sec_ = 4.0f * BASE_TAU0_SEC;
     sigma_t_opt_ = 0.50f;
     is_ready_    = false;
 }
