@@ -9,8 +9,8 @@ constexpr uint8_t PIN_ADC_DET     = A0;  // Вхід АЦП від детект�
 // --- Часові параметри модуляції (Схема Дікке) ---
 //constexpr uint32_t DICKE_FREQ_HZ        = 20;                       // частота 20 Гц
 constexpr uint32_t DICKE_FREQ_HZ    = 2;
-constexpr uint32_t HALF_PERIOD_US       = 500000UL / DICKE_FREQ_HZ; // Напівперіод: 25000 мкс при 20 Гц
-constexpr uint32_t BLANKING_TIME_US = 200000; // 200 мс (залишається 50 мс під 2 мс АЦП)
+constexpr uint32_t HALF_PERIOD_US       = 500000UL / DICKE_FREQ_HZ; // 250 мс при поточних 2 Гц
+constexpr uint32_t BLANKING_TIME_US = 200000; // 200 мс; близько 50 мс лишається на фазу
 //constexpr uint32_t BLANKING_TIME_US     = 20000;                    // Пауза 20 мс (залишається 5000 мкс під 2048 мкс АЦП)
 
 // --- Параметри апаратного оцифрування (TIM6 -> ADC1 -> DMA1_Channel1) ---
@@ -22,11 +22,11 @@ constexpr float    ADC_VREF_MV          = 3300.0f; // Опорна напруг�
 constexpr float    ADC_MAX_COUNTS       = 4095.0f; // 12-бітний АЦП
 
 // --- Децимація та компенсація асиметрії k(t) ---
-constexpr uint32_t TARGET_TELEMETRY_HZ  = 10;      // Цільова частота кадрів на ПК (10 Гц -> tau_0 = 0.1 с)
+constexpr uint32_t TARGET_TELEMETRY_HZ  = 10;      // Бажана гранична частота; зараз джерело дає 2 Гц
 constexpr uint16_t DECIMATION_FACTOR    = (DICKE_FREQ_HZ >= TARGET_TELEMETRY_HZ)
                                               ? static_cast<uint16_t>(DICKE_FREQ_HZ / TARGET_TELEMETRY_HZ)
-                                              : 1U; // 1 при 10 Гц, 20 при 200 Гц
-constexpr size_t   INTERP_BUFFER_SIZE   = 300;     // Буфер на T_cal = 30 с при кроці 100 мс (300 елементів)
+                                              : 1U; // 1 при 2 Гц; 20 при 200 Гц і цілі 10 Гц
+constexpr size_t   INTERP_BUFFER_SIZE   = 300;     // 300 відліків: 150 с при поточних 2 Гц
 constexpr uint32_t I2C_POLL_INTERVAL_MS = 1000;    // Період опитування термодатчика еталона (1 с)
 
 // --- Параметри алгоритму девіації Аллана ---
@@ -34,7 +34,10 @@ constexpr size_t   ALLAN_WINDOW_SIZE    = 128;     // Оперативне ві�
 constexpr size_t   ALLAN_MIN_SAMPLES    = 32;      // Мінімум відліків для старту оцінки (16 с при 2 Гц)
 constexpr size_t   ALLAN_EVAL_STEP      = 8;       // Перерахунок кожні 8 відліків (4 с при 2 Гц)
 constexpr size_t   ALLAN_MEDIAN_LEN     = 5;       // Довжина медіанного фільтра стабілізації tau_opt (2.3.5)
-constexpr size_t   DV_MEDIAN_WINDOW     = 3;       // Медіана по кадрах для зрізання одиночних ефірних сплесків
+// --- Параметри RFI-детектора (відбракування насичення та імпульсів) ---
+constexpr float    RFI_SAT_THRESHOLD_MV = 3100.0f;  // Поріг насичення АЦП (макс. 3300 мВ)
+constexpr float    RFI_ET_JUMP_MV       = 20.0f;    // Макс. допустимий стрибок еталона v_et_mv
+constexpr float    RFI_ET_EMA_ALPHA     = 0.10f;    // Згладжування базової лінії v_et_mv
 constexpr float    DEFAULT_K_CAL        = 1.21f;   // Крутизна k_cal (синхронізовано з профілем ПК-клієнта)
 constexpr float    DEFAULT_DT_DOP       = 0.20f;   // Допустима похибка готовності системи (0.2 °C)
 

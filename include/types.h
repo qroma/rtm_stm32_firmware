@@ -14,7 +14,7 @@ enum class SystemMode : uint8_t {
     CalibratingAsym = 2   // Режим калібрування асиметрії комутаційних плечей k
 };
 
-// Децимований відлік (усереднення за DECIMATION_FACTOR циклів = 100 мс)
+// Децимований відлік (поточний період після децимації — 0.5 с)
 struct DecimatedSample {
     uint32_t timestamp_ms = 0;     // Мітка часу (мс)
     float    v_ant_mv     = 0.0f;  // Очищена напруга детектора у фазі антени (мВ)
@@ -36,4 +36,6 @@ struct TelemetryFrame {
     float    kappa_curr    = 1.0f;  // Поточний коефіцієнт асиметрії комутаційних плечей k
     float    tau_opt_sec   = 0.0f;  // Оптимальний час інтегрування tau_opt за Алланом (с)
     float    sigma_t_opt   = 0.0f;  // Оцінка флуктуаційної чутливості sigma_T(tau_opt) (°C)
+    uint8_t  rfi_rejected  = 0;     // Ознака відбракованого RFI кадру
+    uint32_t rfi_reject_count = 0;  // Загальна кількість відбракованих RFI кадрів
 };

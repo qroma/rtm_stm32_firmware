@@ -21,14 +21,15 @@ public:
     // 3. Обчислення точкової оцінки коефіцієнта асиметрії k у лінеаризованій шкалі (формула 2.23)
     static float computeAsymmetryKappa(float v_ant_mv, float v_et_mv);
 
-    // 4. Попередня децимація (20 циклів = 100 мс) та опціональне збереження у кільцевий буфер історії
+    // 4. Децимація циклів Dicke та опціональне збереження у кільцевий буфер історії
     bool pushCycleAndDecimate(float v_ant_mv,
                               float v_et_mv,
                               uint32_t now_ms,
                               bool store_in_history,
                               DecimatedSample& out_sample);
+    void storeAcceptedSample(const DecimatedSample& sample);
 
-    // 5. Усереднене калібрування асиметрії за весь калібрувальний інтервал (CAL_ASYM_SAMPLES = 1.0 с)
+    // 5. Усереднене калібрування асиметрії за CAL_ASYM_SAMPLES відліків
     void beginAsymmetryCalibration();
     bool accumulateCalibrationSample(float v_ant_mv, float v_et_mv);
     bool finalizeAsymmetryCalibration(uint32_t cal_timestamp_ms);
@@ -42,8 +43,8 @@ public:
     // 8. Оперативна компенсація асиметрії за поточним k_m для миттєвої індикації (формула 2.24)
     float getCompensatedDiff(float v_ant_mv, float v_et_mv) const;
 
-    // 8а. Медіанний фільтр по кадрах (3 відліки) для придушення одиночних ефірних сплесків
-    float pushAndFilterDvMedian(float dv_raw);
+    bool checkAndTrackRfi(float v_ant_mv, float v_et_mv);
+    uint32_t getRfiRejectCount() const { return rfi_reject_count_; }
 
     // 9. Ретроспективна компенсація відліку за інтерпольованим k_interp(t) (формула 2.26)
     float getCompensatedDiffInterpolated(const DecimatedSample& sample) const;
@@ -71,7 +72,7 @@ private:
     float    accum_et_mv_  = 0.0f;
     uint16_t decim_count_  = 0;
 
-    // Кільцевий буфер децимованих відліків за інтервал T_cal (300 елементів = 30 с)
+    // Кільцевий буфер на 300 децимованих відліків (до 150 с при поточних 2 Гц)
     DecimatedSample history_buf_[INTERP_BUFFER_SIZE]{};
     size_t          buf_head_  = 0;
     size_t          buf_count_ = 0;
@@ -92,8 +93,7 @@ private:
     // Крутизна двоточкового калібрування у лінеаризованій шкалі
     float    k_cal_ = DEFAULT_K_CAL;
 
-    // Кільцевий буфер медіанного фільтра різницевого сигналу
-    float  dv_med_buf_[DV_MEDIAN_WINDOW]{};
-    size_t dv_med_head_  = 0;
-    size_t dv_med_count_ = 0;
+    float    v_et_ema_         = 0.0f;
+    bool     v_et_ema_init_    = false;
+    uint32_t rfi_reject_count_ = 0;
 };

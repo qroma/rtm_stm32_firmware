@@ -54,16 +54,17 @@ void loop() {
     float v_ant_clean_mv = DSPPipeline::computeTrimmedMeanMv(raw_ant_buf, ADC_SAMPLES_PER_HALF);
     float v_et_clean_mv  = DSPPipeline::computeTrimmedMeanMv(raw_et_buf,  ADC_SAMPLES_PER_HALF);
 
-    // 5. Попередня децимація (кожні 20 циклів = 100 мс)
-    const bool is_measuring = (current_mode == SystemMode::Measuring);
+    // 5. Децимація циклів Dicke до заданого коефіцієнта
     DecimatedSample dec_sample{};
-    if (dsp.pushCycleAndDecimate(v_ant_clean_mv, v_et_clean_mv, now_ms, is_measuring, dec_sample)) {
+    if (dsp.pushCycleAndDecimate(v_ant_clean_mv, v_et_clean_mv, now_ms, false, dec_sample)) {
         float t_et = rf_hw.getReferenceTemperature();
+        bool rfi_flag = dsp.checkAndTrackRfi(dec_sample.v_ant_mv, dec_sample.v_et_mv);
 
-        // Режим калібрування асиметрії: усереднюємо 10 відліків (1.0 с), фіксуємо k та
+        // Режим калібрування асиметрії: усереднюємо 10 відліків (близько 5 с при 2 Гц), фіксуємо k та
         // виконуємо ретроспективну кусково-лінійну інтерполяцію буфера історії (2.25)-(2.26)
         if (current_mode == SystemMode::CalibratingAsym) {
-            if (dsp.accumulateCalibrationSample(dec_sample.v_ant_mv, dec_sample.v_et_mv)) {
+            if (!rfi_flag &&
+                dsp.accumulateCalibrationSample(dec_sample.v_ant_mv, dec_sample.v_et_mv)) {
                 if (dsp.finalizeAsymmetryCalibration(now_ms)) {
                     dsp.flushInterpolatedHistory(t_et, TelemetryManager::sendInterpolatedSampleCSV);
                 }
@@ -75,15 +76,15 @@ void loop() {
         // Оперативна компенсація асиметрії для миттєвої індикації (2.24)
         float dv_raw_cor = dsp.getCompensatedDiff(dec_sample.v_ant_mv, dec_sample.v_et_mv);
 
-        // Медіанний фільтр по кадрах (3 відліки) для зрізання одиночних ефірних сплесків
-        float dv_med = dsp.pushAndFilterDvMedian(dv_raw_cor);
-
-        // Оновлення кумулятивних сум Аллана, пошук tau_opt та адаптивна фільтрація
-        allan.pushSample(dv_med, dsp.getKCal());
+        // Відкидаємо RFI-відліки до розрахунку Аллана та запису історії
+        if (!rfi_flag) {
+            dsp.storeAcceptedSample(dec_sample);
+            allan.pushSample(dv_raw_cor, dsp.getKCal());
+        }
         float dv_filtered = allan.getAdaptivelyFilteredValue();
         float t_a         = dsp.getPrimaryAntennaTemp(dv_filtered, t_et);
 
-        // 6. Формування та відправлення оперативного кадру з CRC-16 на ПК (10 кадрів/с)
+        // 6. Формування кадру з CRC-16 на кожен децимований відлік (близько 2 кадрів/с)
         TelemetryFrame frame{};
         frame.frame_counter = ++frame_counter;
         frame.timestamp_ms  = now_ms;
@@ -97,6 +98,8 @@ void loop() {
         frame.kappa_curr    = dsp.getKappa();
         frame.tau_opt_sec   = allan.getTauOptSec();
         frame.sigma_t_opt   = allan.getSigmaTOpt();
+        frame.rfi_rejected  = rfi_flag ? 1 : 0;
+        frame.rfi_reject_count = dsp.getRfiRejectCount();
 
         TelemetryManager::sendFrameCSV(frame);
     }

@@ -27,7 +27,7 @@ uint16_t TelemetryManager::computeCRC16(const uint8_t* data, size_t length) {
 void TelemetryManager::sendFrameCSV(const TelemetryFrame& frame) {
     char payload[160];
     int len = snprintf(payload, sizeof(payload),
-                       "$RTM,%lu,%lu,%u,%u,%.3f,%.3f,%.3f,%.2f,%.2f,%.4f,%.2f,%.3f",
+                       "$RTM,%lu,%lu,%u,%u,%.3f,%.3f,%.3f,%.2f,%.2f,%.4f,%.2f,%.3f,%d,%lu",
                        static_cast<unsigned long>(frame.frame_counter),
                        static_cast<unsigned long>(frame.timestamp_ms),
                        static_cast<unsigned int>(frame.mode),
@@ -39,7 +39,9 @@ void TelemetryManager::sendFrameCSV(const TelemetryFrame& frame) {
                        frame.t_et_celsius,
                        frame.kappa_curr,
                        frame.tau_opt_sec,
-                       frame.sigma_t_opt);
+                       frame.sigma_t_opt,
+                       static_cast<int>(frame.rfi_rejected),
+                       static_cast<unsigned long>(frame.rfi_reject_count));
 
     // Захист від виходу за межі буфера при обрізанні snprintf
     if (len > 0 && static_cast<size_t>(len) < sizeof(payload)) {

@@ -59,11 +59,7 @@ bool DSPPipeline::pushCycleAndDecimate(float v_ant_mv,
 
         // Зберігаємо лише вимірювальні відліки у кільцевий буфер для ретроспективної інтерполяції
         if (store_in_history) {
-            history_buf_[buf_head_] = out_sample;
-            buf_head_ = (buf_head_ + 1) % INTERP_BUFFER_SIZE;
-            if (buf_count_ < INTERP_BUFFER_SIZE) {
-                buf_count_++;
-            }
+            storeAcceptedSample(out_sample);
         }
 
         accum_ant_mv_ = 0.0f;
@@ -72,6 +68,14 @@ bool DSPPipeline::pushCycleAndDecimate(float v_ant_mv,
         return true;
     }
     return false;
+}
+
+void DSPPipeline::storeAcceptedSample(const DecimatedSample& sample) {
+    history_buf_[buf_head_] = sample;
+    buf_head_ = (buf_head_ + 1) % INTERP_BUFFER_SIZE;
+    if (buf_count_ < INTERP_BUFFER_SIZE) {
+        buf_count_++;
+    }
 }
 
 void DSPPipeline::beginAsymmetryCalibration() {
@@ -119,8 +123,7 @@ void DSPPipeline::updateCalibrationKappa(float new_kappa, uint32_t cal_timestamp
     kappa_curr_   = new_kappa;
     t_cal_curr_   = cal_timestamp_ms;
     has_curr_cal_ = true;
-    dv_med_head_  = 0;
-    dv_med_count_ = 0;
+    v_et_ema_init_ = false;
 }
 
 float DSPPipeline::getInterpolatedKappa(uint32_t timestamp_ms) const {
@@ -147,23 +150,25 @@ float DSPPipeline::getCompensatedDiff(float v_ant_mv, float v_et_mv) const {
     return (v_ant_lin / kappa_curr_) - v_et_lin;
 }
 
-float DSPPipeline::pushAndFilterDvMedian(float dv_raw) {
-    dv_med_buf_[dv_med_head_] = dv_raw;
-    dv_med_head_ = (dv_med_head_ + 1) % DV_MEDIAN_WINDOW;
-    if (dv_med_count_ < DV_MEDIAN_WINDOW) {
-        dv_med_count_++;
+bool DSPPipeline::checkAndTrackRfi(float v_ant_mv, float v_et_mv) {
+    if (v_ant_mv >= RFI_SAT_THRESHOLD_MV || v_et_mv >= RFI_SAT_THRESHOLD_MV) {
+        rfi_reject_count_++;
+        return true;
     }
 
-    float sorted[DV_MEDIAN_WINDOW];
-    for (size_t i = 0; i < dv_med_count_; ++i) {
-        sorted[i] = dv_med_buf_[i];
+    if (!v_et_ema_init_) {
+        v_et_ema_ = v_et_mv;
+        v_et_ema_init_ = true;
+        return false;
     }
-    std::sort(sorted, sorted + dv_med_count_);
 
-    if (dv_med_count_ == 2) {
-        return 0.5f * (sorted[0] + sorted[1]);
+    if (fabsf(v_et_mv - v_et_ema_) > RFI_ET_JUMP_MV) {
+        rfi_reject_count_++;
+        return true;
     }
-    return sorted[dv_med_count_ / 2];
+
+    v_et_ema_ += RFI_ET_EMA_ALPHA * (v_et_mv - v_et_ema_);
+    return false;
 }
 
 float DSPPipeline::getCompensatedDiffInterpolated(const DecimatedSample& sample) const {
@@ -210,6 +215,7 @@ void DSPPipeline::resetStudyBuffers() {
     decim_count_  = 0;
     buf_head_     = 0;
     buf_count_    = 0;
-    dv_med_head_  = 0;
-    dv_med_count_ = 0;
+    v_et_ema_         = 0.0f;
+    v_et_ema_init_    = false;
+    rfi_reject_count_ = 0;
 }

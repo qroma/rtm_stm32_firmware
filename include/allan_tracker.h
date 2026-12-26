@@ -3,7 +3,7 @@
 
 class AllanTracker {
 public:
-    // Додає черговий скомпенсований лінеаризований відлік (крок tau_0 = 0.1 с після децимації)
+    // Додає скомпенсований відлік; поточний крок tau_0 = 0.5 с
     void pushSample(float dv_cor_lin, float k_cal);
 
     float getTauOptSec() const { return tau_opt_sec_; }
@@ -20,7 +20,7 @@ private:
     void   evaluateAllanDeviation(float k_cal);
     size_t pushAndGetMedianM(size_t new_m);
 
-    // Базовий період після децимації = 0.1 с (DECIMATION_FACTOR / DICKE_FREQ_HZ)
+    // Базовий період після децимації = DECIMATION_FACTOR / DICKE_FREQ_HZ
     static constexpr float BASE_TAU0_SEC =
         static_cast<float>(DECIMATION_FACTOR) / static_cast<float>(DICKE_FREQ_HZ);
 
