@@ -50,8 +50,8 @@ void AllanTracker::evaluateAllanDeviation(float k_cal) {
         cum_sum_scaled_[i + 1] = cum_sum_scaled_[i] + ring_samples_scaled_[idx];
     }
 
-    // 2. Октавний набір m = 1, 2, 4, 8, 16, 32 із динамічною межею m <= n / 4
-    static constexpr size_t m_values[] = {1, 2, 4, 8, 16, 32};
+    // 2. Октавний набір m = 4, 8, 16, 32 із динамічною межею m <= n / 4
+    static constexpr size_t m_values[] = {4, 8, 16, 32};
     float  min_sigma_t = 999.0f;
     size_t best_m      = 4;
 

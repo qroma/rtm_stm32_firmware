@@ -35,7 +35,7 @@ constexpr size_t   ALLAN_MIN_SAMPLES    = 32;      // Мінімум відлі�
 constexpr size_t   ALLAN_EVAL_STEP      = 8;       // Перерахунок кожні 8 відліків (4 с при 2 Гц)
 constexpr size_t   ALLAN_MEDIAN_LEN     = 5;       // Довжина медіанного фільтра стабілізації tau_opt (2.3.5)
 constexpr size_t   DV_MEDIAN_WINDOW     = 3;       // Медіана по кадрах для зрізання одиночних ефірних сплесків
-constexpr float    DEFAULT_K_CAL        = 2.33f;   // Крутизна k_cal у лінеаризованих одиницях/К (при T_sys ≈ 430 К)
+constexpr float    DEFAULT_K_CAL        = 1.21f;   // Крутизна k_cal (синхронізовано з профілем ПК-клієнта)
 constexpr float    DEFAULT_DT_DOP       = 0.20f;   // Допустима похибка готовності системи (0.2 °C)
 
 // --- Параметри логарифмічного детектора ADL5902 для програмної лінеаризації ---
